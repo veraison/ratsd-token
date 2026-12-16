@@ -108,7 +108,7 @@ func assertEvidenceEquivalent(t *testing.T, expected, actual *Evidence) {
 	if assert.NotNil(t, expected.Claims.EatNonce) && assert.NotNil(t, actual.Claims.EatNonce) {
 		assert.Equal(t, expected.Claims.EatNonce.Len(), actual.Claims.EatNonce.Len())
 		for i := 0; i < expected.Claims.EatNonce.Len(); i++ {
-			assert.Equal(t, expected.Claims.EatNonce.GetI(i), actual.Claims.EatNonce.GetI(i))
+			assert.Equal(t, expected.Claims.EatNonce.Get(i), actual.Claims.EatNonce.Get(i))
 		}
 	}
 
@@ -134,7 +134,7 @@ func TestClaimsSetNonce(t *testing.T) {
 	nonce := claimSet.GetEatNonce()
 	if assert.NotNil(t, nonce) {
 		assert.Equal(t, 1, nonce.Len())
-		assert.Equal(t, []byte("abcdefgh"), nonce.GetI(0))
+		assert.Equal(t, []byte("abcdefgh"), nonce.Get(0))
 	}
 }
 
@@ -282,14 +282,14 @@ func TestEvidenceGetClaimsReturnsCopy(t *testing.T) {
 	assert.NoError(t, err)
 
 	assert.NoError(t, claims.EatProfile.Set("tag:github.com,2026:veraison/ratsd/v2"))
-	claims.EatNonce.GetI(0)[0] = 'x'
+	claims.EatNonce.Get(0)[0] = 'x'
 	*claims.NonceAdjustFunction = NonceAdjustFunctionShake256
 	claims.NonceAdjustMap["configfs-tsm"] = 64
 
 	profile, err := evidence.Claims.EatProfile.Get()
 	assert.NoError(t, err)
 	assert.Equal(t, LegacyProfile, profile)
-	assert.Equal(t, []byte("12345678"), evidence.Claims.EatNonce.GetI(0))
+	assert.Equal(t, []byte("12345678"), evidence.Claims.EatNonce.Get(0))
 	assert.Equal(t, NonceAdjustFunctionShake128, *evidence.Claims.NonceAdjustFunction)
 	assert.Equal(t, map[string]uint{"configfs-tsm": 32}, evidence.Claims.NonceAdjustMap)
 }
@@ -325,7 +325,7 @@ func TestClaimsGettersPass(t *testing.T) {
 	nonce := evidence.Claims.GetEatNonce()
 	if assert.NotNil(t, nonce) {
 		assert.Equal(t, 1, nonce.Len())
-		assert.Equal(t, []byte("12345678"), nonce.GetI(0))
+		assert.Equal(t, []byte("12345678"), nonce.Get(0))
 	}
 
 	expectedCMW, _ := makeLegacyCMW(t)
@@ -353,13 +353,13 @@ func TestClaimsGettersReturnCopies(t *testing.T) {
 	}
 
 	assert.NoError(t, profile.Set("tag:github.com,2026:veraison/ratsd/v2"))
-	nonce.GetI(0)[0] = 'x'
+	nonce.Get(0)[0] = 'x'
 	nonceAdjustMap["configfs-tsm"] = 64
 
 	profileValue, err := evidence.Claims.EatProfile.Get()
 	assert.NoError(t, err)
 	assert.Equal(t, LegacyProfile, profileValue)
-	assert.Equal(t, []byte("12345678"), evidence.Claims.EatNonce.GetI(0))
+	assert.Equal(t, []byte("12345678"), evidence.Claims.EatNonce.Get(0))
 	assert.Equal(t, map[string]uint{"configfs-tsm": 32}, evidence.Claims.NonceAdjustMap)
 }
 
@@ -403,7 +403,7 @@ func TestEvidenceJSONSerDesPass(t *testing.T) {
 	var encodedClaims map[string]any
 	assert.NoError(t, json.Unmarshal(encodedJSON, &encodedClaims))
 	assert.Equal(t, LegacyProfile, encodedClaims["eat_profile"])
-	assert.Equal(t, "MTIzNDU2Nzg=", encodedClaims["eat_nonce"])
+	assert.Equal(t, "MTIzNDU2Nzg", encodedClaims["eat_nonce"])
 	assert.Equal(t, evidence.Claims.CMW, encodedClaims["cmw"])
 	assert.NotContains(t, encodedClaims, "claims")
 

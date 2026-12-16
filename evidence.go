@@ -121,7 +121,7 @@ func cloneEatProfile(v *eat.Profile) (*eat.Profile, error) {
 func cloneEatNonce(v *eat.Nonce) (*eat.Nonce, error) {
 	var nonce eat.Nonce
 	for i := 0; i < v.Len(); i++ {
-		value := v.GetI(i)
+		value := v.Get(i)
 		if err := nonce.Add(append([]byte(nil), value...)); err != nil {
 			return nil, err
 		}
@@ -359,8 +359,8 @@ func (e *Evidence) Valid() error {
 		return errMissingEatNonce
 	}
 
-	if err := c.EatNonce.Validate(); err != nil {
-		return fmt.Errorf(`invalid claim "eat_nonce": %w`, err)
+	if c.EatNonce.Len() == 0 {
+		return fmt.Errorf(`invalid claim "eat_nonce": empty`)
 	}
 
 	if c.CMW == "" {
