@@ -90,7 +90,7 @@ func NewRootCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer logger.Sync()
+			defer func() { _ = logger.Sync() }()
 
 			if rootClaims.EatNonce == nil {
 				logger.Info("--nonce not specified; generating a random 64 byte value instead")
@@ -143,7 +143,7 @@ func NewRootCommand() *cobra.Command {
 			}
 
 			logger.Infof("writing output to %s", outputPath)
-			return os.WriteFile(outputPath, outBytes, 0644)
+			return os.WriteFile(outputPath, outBytes, 0644) //nolint:gosec // the token is not secret
 		},
 	}
 
