@@ -1,0 +1,10 @@
+# the profiles are generated during make coverage, one per module
+profile: cover.out,v2/cover.out
+
+threshold:
+  package: 70
+  total: 75
+
+exclude:
+  paths:
+    - ^v2/cmd/gen-ratsd-token/main\.go$ # only executes the root command

@@ -198,7 +198,7 @@ func (c Claims) Valid() error {
 		return fmt.Errorf(`invalid claim "eat_profile": expected %q`, Profile)
 	}
 
-	if c.EatNonce == nil || len(c.EatNonce) == 0 {
+	if len(c.EatNonce) == 0 {
 		return errMissingEatNonce
 	}
 

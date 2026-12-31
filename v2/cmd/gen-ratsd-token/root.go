@@ -12,7 +12,7 @@ import (
 	"os"
 	"reflect"
 
-	"github.com/lestrrat-go/jwx/v2/jwk"
+	"github.com/lestrrat-go/jwx/v4/jwk"
 	"github.com/spf13/cobra"
 	"github.com/veraison/cmw"
 	"github.com/veraison/go-cose"
@@ -90,7 +90,7 @@ func NewRootCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer logger.Sync()
+			defer func() { _ = logger.Sync() }()
 
 			if rootClaims.EatNonce == nil {
 				logger.Info("--nonce not specified; generating a random 64 byte value instead")
@@ -143,7 +143,7 @@ func NewRootCommand() *cobra.Command {
 			}
 
 			logger.Infof("writing output to %s", outputPath)
-			return os.WriteFile(outputPath, outBytes, 0644)
+			return os.WriteFile(outputPath, outBytes, 0644) //nolint:gosec // the token is not secret
 		},
 	}
 
@@ -253,8 +253,8 @@ func getAlgAndKeyFromJWK(keyBytes []byte) (cose.Algorithm, crypto.Signer, error)
 		return noAlg, nil, err
 	}
 
-	var key crypto.Signer
-	if err := jwkKey.Raw(&key); err != nil {
+	key, err := jwk.Export[crypto.Signer](jwkKey)
+	if err != nil {
 		return noAlg, nil, err
 	}
 
@@ -268,9 +268,13 @@ func getAlgAndKeyFromJWK(keyBytes []byte) (cose.Algorithm, crypto.Signer, error)
 	case ed25519.PrivateKey:
 		alg = cose.AlgorithmEdDSA
 	case *rsa.PrivateKey:
-		alg = rsaJWKToAlg(jwkKey)
+		jwkAlg, ok := jwkKey.Algorithm()
+		if !ok {
+			return noAlg, nil, errors.New("no algorithm in RSA key")
+		}
+		alg = rsaAlgToCOSE(jwkAlg.String())
 		if alg == noAlg {
-			return noAlg, nil, fmt.Errorf("unknown RSA algorithm %q", jwkKey.Algorithm().String())
+			return noAlg, nil, fmt.Errorf("unknown RSA algorithm %q", jwkAlg)
 		}
 	default:
 		return noAlg, nil, fmt.Errorf("unknown private key type %v", reflect.TypeOf(key))
@@ -292,8 +296,8 @@ func ellipticCurveToAlg(curve elliptic.Curve) cose.Algorithm {
 	}
 }
 
-func rsaJWKToAlg(key jwk.Key) cose.Algorithm {
-	switch key.Algorithm().String() {
+func rsaAlgToCOSE(alg string) cose.Algorithm {
+	switch alg {
 	case "PS256":
 		return cose.AlgorithmPS256
 	case "PS384":

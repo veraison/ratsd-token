@@ -455,7 +455,9 @@ func (e Evidence) toCOSEProtectedHeader() (cose.ProtectedHeader, error) {
 	return protected, nil
 }
 
-func certificatesFromProtectedHeaders(protected cose.ProtectedHeader) (*x509.Certificate, []*x509.Certificate, error) {
+func certificatesFromProtectedHeaders(protected cose.ProtectedHeader) (
+	leaf *x509.Certificate, intermediates []*x509.Certificate, err error,
+) {
 	var signingCert *x509.Certificate
 	var intermediateCerts []*x509.Certificate
 
@@ -506,7 +508,7 @@ func (e Evidence) validateCertificates() error {
 	return nil
 }
 
-func (e Evidence) x5ChainHeaderValue() (any, bool, error) {
+func (e Evidence) x5ChainHeaderValue() (value any, present bool, err error) {
 	if e.SigningCert == nil {
 		if len(e.IntermediateCerts) != 0 {
 			return nil, false, errors.New("intermediate certificates supplied but no signing certificate")
@@ -547,7 +549,9 @@ func certificateRaw(cert *x509.Certificate, description string) ([]byte, error) 
 	return cloneBytes(cert.Raw), nil
 }
 
-func x5ChainFromHeaderValue(value any) (*x509.Certificate, []*x509.Certificate, error) {
+func x5ChainFromHeaderValue(value any) (
+	leaf *x509.Certificate, intermediates []*x509.Certificate, err error,
+) {
 	switch typed := value.(type) {
 	case []byte:
 		cert, err := parseX5ChainCertificate(typed, "signing certificate")
@@ -578,7 +582,9 @@ func x5ChainFromHeaderValue(value any) (*x509.Certificate, []*x509.Certificate, 
 	}
 }
 
-func parseX5ChainCertificateList(chain [][]byte) (*x509.Certificate, []*x509.Certificate, error) {
+func parseX5ChainCertificateList(chain [][]byte) (
+	leaf *x509.Certificate, intermediates []*x509.Certificate, err error,
+) {
 	signingCert, err := parseX5ChainCertificate(chain[0], "signing certificate")
 	if err != nil {
 		return nil, nil, err
@@ -816,7 +822,7 @@ func validateCMWRecord(key string, record cmw.CMW) error {
 	if err != nil {
 		return fmt.Errorf("invalid CMW record at key %q type: %w", key, err)
 	}
-	if len(mediaType) == 0 {
+	if mediaType == "" {
 		return fmt.Errorf("invalid CMW record at key %q: missing mandatory CMW record type", key)
 	}
 
@@ -829,15 +835,6 @@ func validateCMWRecord(key string, record cmw.CMW) error {
 	}
 
 	return nil
-}
-
-func intLabel(v any) (int, bool) {
-	label, ok := int64Label(v)
-	if !ok || label < math.MinInt || label > math.MaxInt {
-		return 0, false
-	}
-
-	return int(label), true
 }
 
 func int64Label(v any) (int64, bool) {

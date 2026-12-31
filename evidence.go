@@ -306,7 +306,7 @@ func toCMW(v interface{}) (cmw.CMW, error) {
 		return value.Convert(targetType).Interface().(cmw.CMW), nil
 	}
 
-	if value.Kind() == reflect.Ptr {
+	if value.Kind() == reflect.Pointer {
 		if value.IsNil() {
 			return cmw.CMW{}, errNilCMWValue
 		}

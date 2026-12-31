@@ -487,7 +487,7 @@ func TestEvidenceCBORShape(t *testing.T) {
 	require.NoError(t, err)
 
 	var tag cbor.RawTag
-	require.NoError(t, tag.UnmarshalCBOR(encoded))
+	require.NoError(t, decMode.Unmarshal(encoded, &tag))
 	assert.Equal(t, uint64(coseSign1TagNumber), tag.Number)
 
 	var coseItems []cbor.RawMessage
@@ -527,7 +527,7 @@ func TestEvidenceCBORShape(t *testing.T) {
 	var claimsBytes []byte
 	require.NoError(t, decMode.Unmarshal(ratsdRecord[1], &claimsBytes))
 	var claimsTag cbor.RawTag
-	require.NoError(t, claimsTag.UnmarshalCBOR(claimsBytes))
+	require.NoError(t, decMode.Unmarshal(claimsBytes, &claimsTag))
 	assert.Equal(t, uint64(claimsTagNumber), claimsTag.Number)
 
 	var claims map[any]cbor.RawMessage

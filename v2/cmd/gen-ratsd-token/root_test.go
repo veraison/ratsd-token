@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/lestrrat-go/jwx/v2/jwk"
+	"github.com/lestrrat-go/jwx/v4/jwk"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/veraison/cmw"
@@ -158,15 +158,19 @@ func TestSignerKeyTypes(test *testing.T) {
 		name      string
 		key       crypto.Signer
 		curve     elliptic.Curve
+		jwkAlg    string
 		algorithm cose.Algorithm
+		err       string
 	}{
-		{"EdDSA", edKey, nil, cose.AlgorithmEdDSA},
-		{"PS256", rsaKey, nil, cose.AlgorithmPS256},
-		{"PS384", rsaKey, nil, cose.AlgorithmPS384},
-		{"PS512", rsaKey, nil, cose.AlgorithmPS512},
-		{"ES256", nil, elliptic.P256(), cose.AlgorithmES256},
-		{"ES384", nil, elliptic.P384(), cose.AlgorithmES384},
-		{"ES512", nil, elliptic.P521(), cose.AlgorithmES512},
+		{"EdDSA", edKey, nil, "", cose.AlgorithmEdDSA, ""},
+		{"PS256", rsaKey, nil, "PS256", cose.AlgorithmPS256, ""},
+		{"PS384", rsaKey, nil, "PS384", cose.AlgorithmPS384, ""},
+		{"PS512", rsaKey, nil, "PS512", cose.AlgorithmPS512, ""},
+		{"ES256", nil, elliptic.P256(), "", cose.AlgorithmES256, ""},
+		{"ES384", nil, elliptic.P384(), "", cose.AlgorithmES384, ""},
+		{"ES512", nil, elliptic.P521(), "", cose.AlgorithmES512, ""},
+		{"RSA without algorithm", rsaKey, nil, "", noAlg, "no algorithm in RSA key"},
+		{"RSA with unsupported algorithm", rsaKey, nil, "RS256", noAlg, `unknown RSA algorithm "RS256"`},
 	}
 	for _, testCase := range tests {
 		test.Run(testCase.name, func(test *testing.T) {
@@ -175,14 +179,18 @@ func TestSignerKeyTypes(test *testing.T) {
 				require.NoError(test, err)
 				testCase.key = key
 			}
-			jwkKey, err := jwk.FromRaw(testCase.key)
+			jwkKey, err := jwk.Import[jwk.Key](testCase.key)
 			require.NoError(test, err)
-			if _, isRSA := testCase.key.(*rsa.PrivateKey); isRSA {
-				require.NoError(test, jwkKey.Set(jwk.AlgorithmKey, testCase.name))
+			if testCase.jwkAlg != "" {
+				require.NoError(test, jwkKey.Set(jwk.AlgorithmKey, testCase.jwkAlg))
 			}
 			keyBytes, err := json.Marshal(jwkKey)
 			require.NoError(test, err)
 			signer, err := newSignerFromJWK(keyBytes)
+			if testCase.err != "" {
+				require.EqualError(test, err, testCase.err)
+				return
+			}
 			require.NoError(test, err)
 			assert.Equal(test, testCase.algorithm, signer.Algorithm())
 			signature, err := signer.Sign(rand.Reader, []byte("ratsd-token generator test"))
