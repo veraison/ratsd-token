@@ -24,7 +24,7 @@ they can remove the `github.com/veraison/ratsd` module requirement and run
 RATSD v2 CBOR/COSE token. Its source is in
 [`v2/cmd/gen-ratsd-token`](v2/cmd/gen-ratsd-token).
 
-Build it from this checkout:
+Build it from this checkout (Go 1.26 also needs `GOEXPERIMENT=jsonv2`):
 
 ```sh
 cd v2
