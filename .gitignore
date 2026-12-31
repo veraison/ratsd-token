@@ -1,2 +1,8 @@
 /v2/gen-ratsd-token
 ratsd-token.cbor
+
+# coverage profiles
+*.out
+
+# pre-built tools used by the Makefile (golangci-lint, go-test-coverage)
+tools-bin/

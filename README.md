@@ -67,12 +67,16 @@ v2 module directly.
 
 ## Testing
 
-Run tests in each module:
+The Makefile targets cover both modules:
 
 ```sh
-go test ./...
-cd v2 && go test ./...
+make test      # run the unit tests
+make lint      # run golangci-lint
+make coverage  # check the coverage against the thresholds in .testcoverage.yml
 ```
+
+`make presubmit` runs the coverage and lint checks. The required versions of
+golangci-lint and go-test-coverage are installed into `tools-bin/`.
 
 The library was moved from `veraison/ratsd` at commit
 `7ab53a031ba9a376a69b86397c5ed60954d1894d`. Consumers of the old module
